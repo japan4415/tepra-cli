@@ -10,3 +10,7 @@
 4. 差分テストで Rust と Lean 仕様の一致を確認する
 
 対象範囲、対象外、差分テストの方式、食い違いの扱いは [docs/lean-verification.md](docs/lean-verification.md) に従う。根拠のないプロトコルの値は推測で埋めない。
+
+## テストの実行場所
+
+テストと Lean の検証はローカルで実行する。費用を抑えるため、PR時のテストを GitHub Actions で実行しない。ワークフローを追加したり、ジョブを再実行したりしない。GitHub Actions はタグの push で動くリリース用（`release.yml` と、そこから呼ぶ `build-release.yml`・`verify-install.yml`）だけを残している。

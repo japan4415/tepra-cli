@@ -92,13 +92,19 @@ docs/lean-findings.md     # 食い違いの記録
 
 プロトコルは静的解析と実機観測から得たものなので、根拠自体が不足している場合もある。その場合は推測で決めず、未確認として記録し、必要な実機試験を `docs/usb-validation.md` の未実施項目に加える。
 
-## 7. CI
+## 7. 実行場所
 
-既存の `ci.yml` とは別のワークフロー `lean-spec.yml` にする。elan で `spec/lean-toolchain` のバージョンを入れ、`lake build`（証明の検査を含む）、`sorry` の検出、差分テストを実行する。対象ファイルの判定漏れを避けるため、パスで絞らずすべての PR と main への push で実行する。
+費用を抑えるため、Lean の検証は GitHub Actions では実行せず、ローカルで実行する。対象の処理を変更した PR を出す前に、次を実行して結果を PR に書く。
+
+```sh
+(cd spec && lake build)
+grep -rnE '\b(sorry|admit)\b' spec --include='*.lean' --exclude-dir=.lake  # 何も出ないこと
+TEPRA_LEAN_ORACLE=spec/.lake/build/bin/oracle cargo test --locked --lib -- --ignored differential
+```
 
 ## 8. 現在の状態
 
 - §3 の全関数について Lean 仕様と性質の証明があり、`lake build` が通る（`sorry` なし）。
 - 差分テスト10本（約32万件）が全件一致する。初回の食い違いの分類と対応は [lean-findings.md](lean-findings.md) にある。
-- CI の `lean-spec.yml` が、PR と main への push で証明と差分テストを検査する。
+- 証明と差分テストは §7 の手順でローカルで実行する（GitHub Actions では実行しない）。
 - Kani による Rust 側の境界付きモデル検査は未導入。

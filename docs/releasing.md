@@ -22,7 +22,20 @@
 ## リリース手順
 
 1. Cargo.tomlのversionを更新し、`cargo check --locked`で整合性を確認する。バージョン更新でlock更新が必要なら`cargo check`でCargo.lockも更新する。
-2. PRを作成し、Rust CIとRelease CIを通してmainへマージする。
+2. PR時のテストはGitHub Actionsで実行しないため、ローカルで次を実行して通ることを確認し、PRを作成してmainへマージする。
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked --all-targets
+uv run --no-project --python 3.12 python -m unittest discover -s scripts -p 'test_*.py' -v
+uv run --no-project --python 3.12 python scripts/release.py metadata
+# aquaレジストリを固定した上流スキーマで検証する
+gh api 'repos/aquaproj/aqua/contents/json-schema/registry.json?ref=7d2a39b7b532a85067d86219d6da33f24dd55a9f' --jq .content | base64 --decode > /tmp/aqua-registry-schema.json
+uv run --no-project --python 3.12 --with PyYAML==6.0.3 --with jsonschema==4.25.1 python scripts/validate_registry.py /tmp/aqua-registry-schema.json
+```
+
+5環境でのビルドとaquaからのインストール確認は、タグのpush後に`Release`ワークフローが行う。
 3. 最新mainのコミットにタグを付けてpushする。RCは`v0.2.0-rc.1`のように指定する。
 
 ```sh
