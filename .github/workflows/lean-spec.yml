@@ -27,7 +27,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install elan (pinned to v4.4.0)
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/75160ec0ffe6b1b93c9e5312809ababc9878b48f/elan-init.sh -o elan-init.sh
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/3cc76985a1becb3c03cd65c1c5007e6f186ae474/elan-init.sh -o elan-init.sh
           sh elan-init.sh -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Check proofs and build the oracle
