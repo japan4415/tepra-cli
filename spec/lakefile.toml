@@ -1,0 +1,10 @@
+name = "tepra"
+version = "0.1.0"
+defaultTargets = ["Tepra", "oracle"]
+
+[[lean_lib]]
+name = "Tepra"
+
+[[lean_exe]]
+name = "oracle"
+root = "Oracle"

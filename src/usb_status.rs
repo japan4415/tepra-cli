@@ -206,3 +206,6 @@ mod tests {
         assert!(decoded["printing_completed"].is_null());
     }
 }
+
+#[cfg(test)]
+mod differential;

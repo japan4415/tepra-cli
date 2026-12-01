@@ -28,7 +28,7 @@ tokio = { version = "1", features = ["macros", "rt", "time", "signal"] }
 
 [dev-dependencies]
 tempfile = "3"
-tokio = { version = "1", features = ["net", "io-util"] }
+tokio = { version = "1", features = ["net", "io-util", "test-util"] }
 
 [profile.release]
 lto = "thin"
