@@ -60,14 +60,31 @@ pub fn sha256(bytes: &[u8]) -> String {
     }
     out
 }
+const MAX_LENGTH_NM: u64 = 1_000_000_000;
+const NM_PER_INCH: u64 = 25_400_000;
+
+/// Convert a non-negative length of at most 1000 mm to whole nanometres. Decimal input with
+/// up to six fractional digits converts exactly, so the dot rounding below is exact.
+fn nanometres(mm: f64) -> u64 {
+    debug_assert!((0.0..=1000.0).contains(&mm));
+    (mm * 1_000_000.0).round() as u64
+}
+
+/// Round to the nearest dot, an exact half rounding up. Floating point `mm * 360 / 25.4`
+/// rounded some exact half-dot lengths down and others up (16.1925 mm gave 229, 0.3175 mm
+/// gave 5). Proved equal to the Lean specification in `mmToDots_eq_nanometres`.
+fn dots_from_nanometres(nm: u64) -> u64 {
+    (nm * 2 * u64::from(DPI) + NM_PER_INCH) / (2 * NM_PER_INCH)
+}
+
 pub fn width_for_length(mm: f64) -> Result<u32> {
-    if !mm.is_finite() || mm <= 0.0 || mm > 1000.0 {
+    if !mm.is_finite() || mm <= 0.0 || mm > 1000.0 || nanometres(mm) > MAX_LENGTH_NM {
         return Err(AppError::invalid(
             "content length must be greater than 0 and at most 1000 mm",
         ));
     }
-    let dots = (mm * f64::from(DPI) / 25.4).round();
-    if dots < 1.0 {
+    let dots = dots_from_nanometres(nanometres(mm));
+    if dots < 1 {
         return Err(AppError::invalid("content length rounds to zero dots"));
     }
     Ok(dots as u32)
@@ -79,13 +96,17 @@ fn widths(options: &RenderOptions) -> Result<(u32, u32)> {
             "right padding must be finite and non-negative",
         ));
     }
-    if options.content_length_mm + options.padding_right_mm > 1000.0 {
+    // Compare the sum in whole nanometres: summing floats can cross 1000 mm by rounding.
+    if options.padding_right_mm > 1000.0
+        || nanometres(options.content_length_mm) + nanometres(options.padding_right_mm)
+            > MAX_LENGTH_NM
+    {
         return Err(AppError::invalid(
             "content length plus right padding must be at most 1000 mm",
         ));
     }
     let output_width =
-        content_width + (options.padding_right_mm * f64::from(DPI) / 25.4).round() as u32;
+        content_width + dots_from_nanometres(nanometres(options.padding_right_mm)) as u32;
     Ok((content_width, output_width))
 }
 pub fn width_with_padding(options: &RenderOptions) -> Result<u32> {
@@ -314,4 +335,40 @@ mod tests {
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
     }
+
+    // Found by the Lean differential test: odd multiples of 0.3175 mm are exact half dots,
+    // and floating point rounded some of them down (16.1925 mm = 229.5 dots gave 229).
+    #[test]
+    fn exact_half_dots_round_up_consistently() {
+        assert_eq!(width_for_length(0.3175).unwrap(), 5);
+        assert_eq!(width_for_length(16.1925).unwrap(), 230);
+        assert_eq!(width_for_length(17.4625).unwrap(), 248);
+        assert_eq!(width_for_length(33.9725).unwrap(), 482);
+        let options = RenderOptions {
+            content_length_mm: 10.0,
+            padding_right_mm: 16.1925,
+            fit: Fit::Contain,
+            dither: Dither::Threshold,
+            threshold: 128,
+        };
+        assert_eq!(widths(&options).unwrap(), (142, 372));
+    }
+
+    #[test]
+    fn total_length_limit_is_exact_for_decimal_input() {
+        let options = |content: f64, padding: f64| RenderOptions {
+            content_length_mm: content,
+            padding_right_mm: padding,
+            fit: Fit::Contain,
+            dither: Dither::Threshold,
+            threshold: 128,
+        };
+        assert!(widths(&options(999.9, 0.1)).is_ok());
+        assert!(widths(&options(999.99, 0.01)).is_ok());
+        assert!(widths(&options(999.99, 0.0101)).is_err());
+        assert!(widths(&options(1.0, f64::MAX)).is_err());
+    }
 }
+
+#[cfg(test)]
+mod differential;

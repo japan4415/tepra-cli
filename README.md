@@ -154,11 +154,19 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked --all-targets
 ```
 
-自動テストは実機へ送信しません。Rust CIはLinuxでformat・lint・オフラインテスト、Release CIは配布対象の5環境でテスト・releaseビルド・アーカイブ展開後の起動を検証します。リリースは`v*`タグのpushから自動実行します。
+状態判定・コマンド生成・寸法計算は、`spec/`のLean仕様と照合します。Leanの証明を検査してから、Rust実装とLean仕様の出力を差分テストで比べます。手順と対象は[Leanによる仕様検証](docs/lean-verification.md)を参照してください。
+
+```sh
+(cd spec && lake build)
+TEPRA_LEAN_ORACLE=spec/.lake/build/bin/oracle cargo test --locked --lib -- --ignored differential
+```
+
+自動テストは実機へ送信しません。PR時のテストはGitHub Actionsでは実行しないので、PRを出す前に上記のコマンドをローカルで実行してください。リリースは`v*`タグのpushから自動実行し、配布対象の5環境でテスト・releaseビルド・アーカイブ展開後の起動を検証します。
 
 - [印刷仕様・公式API・既存実装の調査](docs/research.md)
 - [CLI設計](docs/design.md)
 - [USBプロトコルの解析根拠と実機確認](docs/usb-protocol.md)
+- [Leanによる仕様検証](docs/lean-verification.md)と[見つかった食い違い](docs/lean-findings.md)
 - [配布とリリース](docs/releasing.md)
 
 ## ライセンス
