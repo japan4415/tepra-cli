@@ -1,0 +1,45 @@
+name: Lean specification
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-spec-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lean proofs and differential tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Linux Bluetooth build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config
+      - name: Install pinned Rust toolchain
+        run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Install elan (pinned to v4.4.0)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/3cc76985a1becb3c03cd65c1c5007e6f186ae474/elan-init.sh -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check proofs and build the oracle
+        working-directory: spec
+        run: lake build
+      - name: Reject unfinished proofs
+        run: |
+          if grep -rnE '\b(sorry|admit)\b' spec --include='*.lean' --exclude-dir=.lake; then
+            echo "unfinished proof found" >&2
+            exit 1
+          fi
+      - name: Differential tests against the Lean specification
+        env:
+          TEPRA_LEAN_ORACLE: ${{ github.workspace }}/spec/.lake/build/bin/oracle
+        run: cargo test --locked --lib -- --ignored differential

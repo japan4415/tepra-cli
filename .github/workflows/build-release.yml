@@ -6,6 +6,10 @@ on:
       tag:
         type: string
         default: ''
+      linux-only:
+        description: Build only the two Linux targets (PR checks). Releases build all five.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,17 +22,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-15
-            target: aarch64-apple-darwin
-          - runner: macos-15-intel
-            target: x86_64-apple-darwin
-          - runner: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
-          - runner: ubuntu-22.04-arm
-            target: aarch64-unknown-linux-gnu
-          - runner: windows-2022
-            target: x86_64-pc-windows-msvc
+        # PR checks pass linux-only and build the two Linux targets.
+        # Releases build all five; release.py checksums requires every archive.
+        include: ${{ fromJSON(inputs.linux-only && '[{"runner":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu"},{"runner":"ubuntu-22.04-arm","target":"aarch64-unknown-linux-gnu"}]' || '[{"runner":"macos-15","target":"aarch64-apple-darwin"},{"runner":"macos-15-intel","target":"x86_64-apple-darwin"},{"runner":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu"},{"runner":"ubuntu-22.04-arm","target":"aarch64-unknown-linux-gnu"},{"runner":"windows-2022","target":"x86_64-pc-windows-msvc"}]') }}
     defaults:
       run:
         shell: bash

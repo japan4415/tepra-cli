@@ -13,4 +13,4 @@
 
 ## テストの実行場所
 
-テストと Lean の検証はローカルで実行する。費用を抑えるため、PR時のテストを GitHub Actions で実行しない。ワークフローを追加したり、ジョブを再実行したりしない。GitHub Actions はタグの push で動くリリース用（`release.yml` と、そこから呼ぶ `build-release.yml`）だけを残している。
+PR時の GitHub Actions は Ubuntu のランナーで動くものだけにする（`ci.yml`、`lean-spec.yml`、`release-ci.yml`。`release-ci.yml` から呼ぶ `build-release.yml` は Linux の2環境だけをビルドする）。macOS と Windows のランナーは、タグの push で動く `release.yml` でだけ使う。PR時のワークフローに macOS や Windows のジョブを追加しない。PR を出す前に、同じテストと Lean の検証をローカルでも実行する。
