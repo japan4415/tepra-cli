@@ -161,7 +161,7 @@ cargo test --locked --all-targets
 TEPRA_LEAN_ORACLE=spec/.lake/build/bin/oracle cargo test --locked --lib -- --ignored differential
 ```
 
-自動テストは実機へ送信しません。PR時のテストはGitHub Actionsでは実行しないので、PRを出す前に上記のコマンドをローカルで実行してください。リリースは`v*`タグのpushから自動実行し、配布対象の5環境でテスト・releaseビルド・アーカイブ展開後の起動を検証します。
+自動テストは実機へ送信しません。PR時はGitHub ActionsのUbuntuランナーで、Rust CIがformat・lint・オフラインテスト、Lean specificationがLeanの証明と差分テスト、Release CIがリリース情報とaquaレジストリの検証、Linux 2環境のテスト・releaseビルド・アーカイブ展開後の起動を検証します。macOSとWindowsは、`v*`タグのpushで自動実行するリリース時に5環境まとめて検証します。
 
 - [印刷仕様・公式API・既存実装の調査](docs/research.md)
 - [CLI設計](docs/design.md)

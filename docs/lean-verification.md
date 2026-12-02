@@ -94,7 +94,7 @@ docs/lean-findings.md     # 食い違いの記録
 
 ## 7. 実行場所
 
-費用を抑えるため、Lean の検証は GitHub Actions では実行せず、ローカルで実行する。対象の処理を変更した PR を出す前に、次を実行して結果を PR に書く。
+Lean の検証は PR と main への push のたびに GitHub Actions の `Lean specification` ワークフロー（`.github/workflows/lean-spec.yml`、Ubuntu のランナー）で実行する。対象の処理を変更した PR を出す前に、ローカルでも次を実行して結果を PR に書く。
 
 ```sh
 (cd spec && lake build)
@@ -106,5 +106,5 @@ TEPRA_LEAN_ORACLE=spec/.lake/build/bin/oracle cargo test --locked --lib -- --ign
 
 - §3 の全関数について Lean 仕様と性質の証明があり、`lake build` が通る（`sorry` なし）。
 - 差分テスト10本（約32万件）が全件一致する。初回の食い違いの分類と対応は [lean-findings.md](lean-findings.md) にある。
-- 証明と差分テストは §7 の手順でローカルで実行する（GitHub Actions では実行しない）。
+- 証明と差分テストは §7 の手順で、ローカルと GitHub Actions の両方で実行する。
 - Kani による Rust 側の境界付きモデル検査は未導入。
