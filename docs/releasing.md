@@ -35,7 +35,7 @@ gh api 'repos/aquaproj/aqua/contents/json-schema/registry.json?ref=7d2a39b7b532a
 uv run --no-project --python 3.12 --with PyYAML==6.0.3 --with jsonschema==4.25.1 python scripts/validate_registry.py /tmp/aqua-registry-schema.json
 ```
 
-5環境でのビルドとaquaからのインストール確認は、タグのpush後に`Release`ワークフローが行う。
+5環境でのビルドは、タグのpush後に`Release`ワークフローが行う。aquaからのインストール確認は自動では行わない。
 3. 最新mainのコミットにタグを付けてpushする。RCは`v0.2.0-rc.1`のように指定する。
 
 ```sh
@@ -54,11 +54,10 @@ GitHub画面で先に「Publish release」を押す必要はない。タグのpu
 4. 5ファイルがすべて存在することを確認して`SHA256SUMS`を生成。
 5. アーカイブとチェックサムにGitHub Artifact Attestationsを発行。
 6. ドラフトReleaseへアップロードし、全アップロードが成功した後に公開。RCはprereleaseにする。
-7. 5環境でaquaから公開済みバイナリをインストールし、起動を確認。
 
 ビルドジョブは読み取り権限だけを持ち、Release書き込み・OIDC・attestation発行は最後の公開ジョブに限定する。外部ActionsはコミットSHA固定。releaseビルドではPR由来のビルドキャッシュを再利用しない。アーカイブのタイムスタンプ等は固定するが、コンパイラ・OSイメージを含む完全な再現可能ビルドを保証するものではない。
 
-公開済みReleaseを上書きする処理は持たない。公開前の失敗は同じActions runの「Re-run failed jobs」で再実行でき、ドラフト内の不完全なアップロードは再作成する。公開後にaquaの確認だけ失敗した場合も失敗ジョブだけを再実行する。公開済みバイナリの修正には新しいバージョンを使う。手動で再起動するときは`gh workflow run release.yml --ref v0.2.0`のように既存タグを指定する（mainでの起動は拒否する）。
+公開済みReleaseを上書きする処理は持たない。公開前の失敗は同じActions runの「Re-run failed jobs」で再実行でき、ドラフト内の不完全なアップロードは再作成する。公開済みバイナリの修正には新しいバージョンを使う。手動で再起動するときは`gh workflow run release.yml --ref v0.2.0`のように既存タグを指定する（mainでの起動は拒否する）。
 
 ## aquaの設定
 
@@ -88,8 +87,6 @@ packages:
 aqua 2.65以降を使う。インストール時にSHA-256を照合し、配布物とチェックサムの両方についてGitHub Actionsの`release.yml`が署名したビルド証明を検証する。aquaは検証用のGitHub CLIを自動導入する。GitHub APIの未認証アクセスはレート制限に当たりやすいため、GitHub CLIの認証またはaquaがサポートする`AQUA_GITHUB_TOKEN` / `GITHUB_TOKEN`を用意する。トークンは設定ファイルへ書かない。
 
 `aqua-checksums.json`は利用側で生成し、レビューしてGit管理する。このリポジトリにもv0.1.1の5環境分を記録する。チェックサムやattestation検証の無効化を解決策にしない。公開直後にAPIの反映待ちで証明が見つからない場合は少し待って再実行する。
-
-公開済みバージョンの導入だけを再検証するには`gh workflow run verify-install.yml --ref main -f tag=v0.1.1`を使う。リリース時と同じ5環境で検証し、バイナリの再公開は行わない。PRでも`examples/aqua/aqua.yaml`が指す公開バージョンを使った導入検証を実行するため、ポリシーやチェックサムの初期設定の不備を公開前に検知できる。
 
 GitHub CLIで証明を手動確認する例:
 

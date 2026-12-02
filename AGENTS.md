@@ -13,4 +13,4 @@
 
 ## テストの実行場所
 
-テストと Lean の検証はローカルで実行する。費用を抑えるため、PR時のテストを GitHub Actions で実行しない。ワークフローを追加したり、ジョブを再実行したりしない。GitHub Actions はタグの push で動くリリース用（`release.yml` と、そこから呼ぶ `build-release.yml`・`verify-install.yml`）だけを残している。
+テストと Lean の検証はローカルで実行する。費用を抑えるため、PR時のテストを GitHub Actions で実行しない。ワークフローを追加したり、ジョブを再実行したりしない。GitHub Actions はタグの push で動くリリース用（`release.yml` と、そこから呼ぶ `build-release.yml`）だけを残している。

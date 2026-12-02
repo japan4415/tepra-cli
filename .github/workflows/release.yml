@@ -88,8 +88,3 @@ jobs:
           fi
           gh release upload "$RELEASE_TAG" dist/* --clobber
           gh release edit "$RELEASE_TAG" --draft=false --prerelease="$PRERELEASE" --latest="$([ "$PRERELEASE" = false ] && echo true || echo false)"
-  install:
-    needs: publish
-    uses: ./.github/workflows/verify-install.yml
-    with:
-      tag: ${{ github.ref_name }}
